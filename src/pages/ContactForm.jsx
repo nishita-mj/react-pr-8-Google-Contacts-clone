@@ -1,0 +1,110 @@
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate, useParams } from "react-router-dom";
+import { addContact, editContact, getContact } from "../features/contact/contactSlice";
+import GInput from "../utils/GInput";
+
+const ContactForm = ({ contacts, edit }) => {
+    const nav = useNavigate();
+    const { id } = useParams();
+    const dispatch = useDispatch()
+    const contact = useSelector((state) => state.contactReducer.contact)
+
+    const [form, setForm] = useState(contact);
+
+    const handle = e => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
+
+    const save = () => {
+        if (!form.first.trim()) return alert('First name is required');
+        if (edit) {
+            dispatch(editContact({ ...form, id: parseInt(id) }));
+            nav(`/contact/${id}`);
+        } else {
+            const newC = { ...form, id: Date.now() };
+            dispatch(addContact(newC));
+            nav('/');
+        }
+    };
+
+    const COLORS = ['#1a73e8', '#ea4335', '#34a853', '#fbbc04', '#ab47bc', '#ef6c00', '#00838f', '#c62828', '#2e7d32', '#1565c0'];
+    const colorFor = name => COLORS[(name.charCodeAt(0) + (name.charCodeAt(1) || 0)) % COLORS.length];
+
+    useEffect(() => {
+        if (edit) {
+            dispatch(getContact(id))
+        }
+    }, [id, edit, dispatch])
+
+    useEffect(() => {
+        if (contact) {
+            setForm(contact);
+        }
+    }, [contact]);
+
+    return (
+        <div className="form-page">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 24 }}>
+                <button className="icon-btn" onClick={() => nav(-1)}><i className="bi bi-arrow-left"></i></button>
+                <h2 style={{ fontFamily: "'Google Sans',sans-serif", fontSize: 24, fontWeight: 400, margin: 0 }}>{edit ? 'Edit contact' : 'Create contact'}</h2>
+            </div>
+
+            <div className="form-avatar-wrap">
+                <div style={{ width: 80, height: 80, borderRadius: '50%', background: form.first ? colorFor(form.first) : '#9aa0a6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, color: 'white', fontFamily: "'Google Sans',sans-serif" }}>
+                    {form.first ? (form.first[0] + (form.last[0] || '')).toUpperCase() : <i className="bi bi-person" style={{ fontSize: 36 }}></i>}
+                </div>
+                <button className="btn-cancel" style={{ fontSize: 13 }}><i className="bi bi-camera me-1"></i>Add photo</button>
+            </div>
+
+            {/* Name */}
+            <div className="field-row">
+                <i className="bi bi-person" style={{ fontSize: 20, color: 'var(--on-surface-variant)', marginTop: 22 }}></i>
+                <div className="field-group">
+                    <GInput label="First name" name="first" val={form.first} onChange={handle} />
+                    <GInput label="Last name" name="last" val={form.last} onChange={handle} />
+                </div>
+            </div>
+
+            <div className="field-row">
+                <i className="bi bi-briefcase" style={{ fontSize: 20, color: 'var(--on-surface-variant)', marginTop: 22 }}></i>
+                <div className="field-group">
+                    <GInput label="Company" name="company" val={form.company} onChange={handle} />
+                </div>
+            </div>
+
+            <hr className="form-divider" />
+
+            {/* Phone */}
+            <div className="field-row">
+                <i className="bi bi-telephone" style={{ fontSize: 20, color: 'var(--on-surface-variant)', marginTop: 22 }}></i>
+                <div className="field-group">
+                    <GInput label="Phone" name="phone" val={form.phone} onChange={handle} type="tel" />
+                    <div className="google-input-wrap" style={{ maxWidth: 130 }}>
+                        <select className="google-input" name="label" value={form.label} onChange={handle} style={{ paddingTop: 20, appearance: 'none' }}>
+                            <option>Mobile</option><option>Home</option><option>Work</option><option>Other</option>
+                        </select>
+                        <label className="google-label" style={{ top: 4, fontSize: 11 }}>Label</label>
+                    </div>
+                </div>
+            </div>
+
+            {/* Email */}
+            <div className="field-row">
+                <i className="bi bi-envelope" style={{ fontSize: 20, color: 'var(--on-surface-variant)', marginTop: 22 }}></i>
+                <div className="field-group">
+                    <GInput label="Email" name="email" val={form.email} onChange={handle} type="email" />
+                </div>
+            </div>
+
+            <button className="btn-cancel" style={{ fontSize: 13, marginLeft: 32, marginTop: 4 }}>
+                <i className="bi bi-plus me-1"></i>Add field
+            </button>
+
+            <div className="form-actions">
+                <button className="btn-cancel" onClick={() => nav(-1)}>Cancel</button>
+                <button className="btn-save" onClick={save}>Save</button>
+            </div>
+        </div>
+    );
+};
+
+export default ContactForm
